@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Books</title>
+</head>
+<body>
+    <h1>Books</h1>
+    <p>
+        <a href="{% url 'book_import' %}">Import books from CSV</a>
+    </p>
+    <p>
+        <a href="{% url 'analytics' %}">View analytics</a>
+    </p>
+    <p>
+        <a href="{% url 'mongo_books' %}">View MongoDB books</a>
+    </p>
+
+    {% for book in books %}
+        <article>
+            <h2>{{ book.title }}</h2>
+            <p>Author: {{ book.author.name }}</p>
+
+            <h3>Reviews</h3>
+            <ul>
+                {% for review in book.reviews.all %}
+                    <li>
+                        Rating: {{ review.rating }}/5 —
+                        {{ review.comment }}
+                    </li>
+                {% empty %}
+                    <li>No reviews yet.</li>
+                {% endfor %}
+            </ul>
+        </article>
+    {% empty %}
+        <p>No books yet.</p>
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Analytics</title>
+</head>
+<body>
+    <h1>Book Analytics</h1>
+
+    <h2>Average Rating By Author</h2>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Author</th>
+                <th>Average rating</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for author in authors %}
+                <tr>
+                    <td>{{ author.name }}</td>
+                    <td>{{ author.average_book_rating|default:"No reviews" }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="2">No authors yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Books Sorted By Reviews And Rating</h2>
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Book</th>
+                <th>Author</th>
+                <th>Reviews count</th>
+                <th>Average rating</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for book in books %}
+                <tr>
+                    <td>{{ book.title }}</td>
+                    <td>{{ book.author.name }}</td>
+                    <td>{{ book.review_count }}</td>
+                    <td>{{ book.average_rating|default:"No reviews" }}</td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="4">No books yet.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p>
+        <a href="{% url 'book_list' %}">Back to books</a>
+    </p>
+</body>
+</html>

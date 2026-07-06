@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Import Books</title>
+</head>
+<body>
+    <h1>Import Books From CSV</h1>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Start import</button>
+    </form>
+
+    <p>
+        CSV columns: <code>title,author,rating,comment</code>
+    </p>
+
+    <a href="{% url 'book_list' %}">Back to books</a>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MongoDB Books</title>
+</head>
+<body>
+    <h1>MongoDB Books</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Save books from SQLite to MongoDB</button>
+    </form>
+
+    {% if sync_message %}
+        <p>{{ sync_message }}</p>
+    {% endif %}
+
+    {% if mongo_error %}
+        <p>{{ mongo_error }}</p>
+    {% endif %}
+
+    {% if performance %}
+        <h2>Performance Comparison</h2>
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Database</th>
+                    <th>Books count</th>
+                    <th>Read time</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>SQLite / Django ORM</td>
+                    <td>{{ performance.relational_count }}</td>
+                    <td>{{ performance.relational_time }}</td>
+                </tr>
+                <tr>
+                    <td>MongoDB</td>
+                    <td>{{ performance.mongo_count }}</td>
+                    <td>{{ performance.mongo_time }}</td>
+                </tr>
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h2>Books From MongoDB</h2>
+    {% for book in mongo_books %}
+        <article>
+            <h3>{{ book.title }}</h3>
+            <p>Author: {{ book.author }}</p>
+
+            <ul>
+                {% for review in book.reviews %}
+                    <li>{{ review.rating }}/5 - {{ review.comment }}</li>
+                {% empty %}
+                    <li>No reviews.</li>
+                {% endfor %}
+            </ul>
+        </article>
+    {% empty %}
+        <p>No books in MongoDB yet.</p>
+    {% endfor %}
+
+    <p>
+        <a href="{% url 'book_list' %}">Back to books</a>
+    </p>
+</body>
+</html>
