@@ -1,4 +1,5 @@
 import csv
+from typing import Any
 
 from celery import shared_task
 from django.core.mail import send_mail
@@ -7,7 +8,7 @@ from .models import Author, Book, Review
 
 
 @shared_task(bind=True)
-def import_books_from_csv(self, file_path, user_email):
+def import_books_from_csv(self: Any, file_path: str, user_email: str) -> dict[str, int]:
     created_books = 0
     created_reviews = 0
 

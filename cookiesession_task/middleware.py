@@ -1,12 +1,15 @@
-from django.shortcuts import redirect
+from collections.abc import Callable
+
 from django.conf import settings
+from django.http import HttpRequest, HttpResponseBase
+from django.shortcuts import redirect
 from django.core.cache import cache
 
 class UsernameCookieMiddleware:
-    def __init__(self, get_response):
+    def __init__(self, get_response: Callable[[HttpRequest], HttpResponseBase]) -> None:
         self.get_response = get_response
 
-    def __call__(self, request):
+    def __call__(self, request: HttpRequest) -> HttpResponseBase:
         username = request.COOKIES.get('username')
         is_books_page = request.path == '/books/'
         is_anonymous = not username

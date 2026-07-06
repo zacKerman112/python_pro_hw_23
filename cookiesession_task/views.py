@@ -1,12 +1,14 @@
 import time
+from typing import Any, TypedDict
 
+from celery.result import AsyncResult
 from django.conf import settings
 from django.core.cache import cache
 from django.core.files.storage import default_storage
-from django.db.models import Avg, Count
 from django.db import connection
+from django.db.models import Avg, Count
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
-from celery.result import AsyncResult
 from pymongo.errors import ServerSelectionTimeoutError
 
 from .forms import CSVImportForm, LoginForm
@@ -14,7 +16,31 @@ from .mongo import get_books_collection
 from .models import Author, Book
 from .tasks import import_books_from_csv
 
-def login_view(request):
+
+class ReviewDocument(TypedDict):
+    rating: int
+    comment: str
+
+
+class BookDocument(TypedDict):
+    title: str
+    author: str
+    reviews: list[ReviewDocument]
+
+
+class PerformanceData(TypedDict):
+    relational_time: float
+    mongo_time: float
+    relational_count: int
+    mongo_count: int
+
+
+class RawSQLAuthor(TypedDict):
+    id: int
+    name: str
+
+
+def login_view(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':
         form = LoginForm(request.POST)
         if form.is_valid():
@@ -39,14 +65,14 @@ def login_view(request):
     return render(request, 'login.html', {'form': form})
 
 
-def logout_view(request):
+def logout_view(request: HttpRequest) -> HttpResponse:
     response = redirect('login')
     response.delete_cookie('username')
     request.session.flush()
     return response
 
 
-def book_list_view(request):
+def book_list_view(request: HttpRequest) -> HttpResponse:
     books = cache.get('books_list')
 
     if books is None:
@@ -63,7 +89,7 @@ def book_list_view(request):
     return render(request, 'book_list.html', {'books': books})  
 
 
-def start_book_import_view(request):
+def start_book_import_view(request: HttpRequest) -> HttpResponse:
     if request.method == 'POST':
         form = CSVImportForm(request.POST, request.FILES)
         if form.is_valid():
@@ -80,7 +106,7 @@ def start_book_import_view(request):
     return render(request, 'import_books.html', {'form': form})
 
 
-def task_status_view(request, task_id):
+def task_status_view(request: HttpRequest, task_id: str) -> HttpResponse:
     task = AsyncResult(task_id)
     context = {
         'task_id': task_id,
@@ -92,7 +118,7 @@ def task_status_view(request, task_id):
     return render(request, 'task_status.html', context)
 
 
-def analytics_view(request):
+def analytics_view(request: HttpRequest) -> HttpResponse:
     authors = Author.objects.annotate(
         average_book_rating=Avg('books__reviews__rating'),
     ).order_by('name')
@@ -108,7 +134,7 @@ def analytics_view(request):
     })
 
 
-def raw_sql_view(request):
+def raw_sql_view(request: HttpRequest) -> HttpResponse:
     with connection.cursor() as cursor:
         cursor.execute("""
             SELECT DISTINCT a.id, a.name
@@ -118,7 +144,7 @@ def raw_sql_view(request):
             GROUP BY a.id, a.name, b.id
             HAVING COUNT(r.id) > 10
         """)
-        authors = [
+        authors: list[RawSQLAuthor] = [
             {'id': row[0], 'name': row[1]}
             for row in cursor.fetchall()
         ]
@@ -135,7 +161,7 @@ def raw_sql_view(request):
     })
 
 
-def build_book_documents():
+def build_book_documents() -> list[BookDocument]:
     books = Book.objects.select_related('author').prefetch_related('reviews').order_by('title')
 
     return [
@@ -154,11 +180,11 @@ def build_book_documents():
     ]
 
 
-def mongo_books_view(request):
-    mongo_books = []
-    sync_message = None
-    mongo_error = None
-    performance = None
+def mongo_books_view(request: HttpRequest) -> HttpResponse:
+    mongo_books: list[dict[str, Any]] = []
+    sync_message: str | None = None
+    mongo_error: str | None = None
+    performance: PerformanceData | None = None
 
     try:
         collection = get_books_collection()

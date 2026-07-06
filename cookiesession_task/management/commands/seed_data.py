@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.core.management.base import BaseCommand
 
 from cookiesession_task.models import Author, Book, Review
@@ -6,7 +8,7 @@ from cookiesession_task.models import Author, Book, Review
 class Command(BaseCommand):
     help = 'Fill the database with test authors, books, and reviews.'
 
-    def handle(self, *args, **options):
+    def handle(self, *args: Any, **options: Any) -> None:
         authors = []
 
         for index in range(1, 11):
